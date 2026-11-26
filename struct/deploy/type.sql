@@ -6,19 +6,19 @@ BEGIN;
 CREATE TYPE core.type_store AS ENUM(
   'salon', 
   'pavilion',
-  'floral studio'
+  'floral_studio'
 );
 
 CREATE TYPE core.order_status AS ENUM(
   'created',
-  'in processed',
+  'in_progress',
   'assembled',
   'done',
   'cancelled'
 );
 
 CREATE TYPE core.order_type AS ENUM(
-  'in store',
+  'in_store',
   'delivery'
 );
 
@@ -27,7 +27,7 @@ CREATE TYPE core.material_type AS ENUM(
   'greenery',
   'packaging',
   'ribbons',
-  'floral foam'
+  'floral_foam'
 );
 
 CREATE TYPE core.request_status AS ENUM(
@@ -38,8 +38,8 @@ CREATE TYPE core.request_status AS ENUM(
 );
 
 CREATE TYPE core.movement AS ENUM(
-  'supplies available upon request',
-  'write-off',
+  'order_issue',
+  'write_off',
   'return',
   'correct_up',
   'correct_down'
