@@ -1,0 +1,6 @@
+%syntax-version=1.0.0
+%project=struct
+%uri=https://github.com/ivan-project-ml/flower_store.git
+
+schemas 2026-11-26T00:45:07Z karim <karim@IVAN16> # Add db schemas
+type [schemas] 2026-11-26T01:19:42Z karim <karim@IVAN16> # Add db types
