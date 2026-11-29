@@ -8,3 +8,9 @@ domain [schemas] 2026-11-26T11:52:45Z karim <karim@IVAN16> # Add domain
 directory [schemas domain] 2026-11-26T12:58:29Z karim <karim@IVAN16> # Add directory table
 store [schemas type domain directory] 2026-11-28T00:23:58Z karim <karim@IVAN16> # Store
 employee [schemas domain directory] 2026-11-28T00:25:05Z karim <karim@IVAN16> # Employee
+employee_store [employee store] 2026-11-28T12:05:39Z karim <karim@IVAN16> # Add table store-employee
+one_city_rule [employee_store] 2026-11-28T12:21:29Z karim <karim@IVAN16> # Trigger: one city to employee
+materials [type] 2026-11-28T13:00:58Z karim <karim@IVAN16> # Add material table
+products [directory] 2026-11-28T13:07:00Z karim <karim@IVAN16> # Add product table
+product_components [products] 2026-11-28T13:11:12Z karim <karim@IVAN16> # Add table product-materials
+store_products [store products] 2026-11-28T13:15:18Z karim <karim@IVAN16> # Add table store-product
