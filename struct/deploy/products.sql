@@ -4,11 +4,11 @@
 BEGIN;
 
 CREATE TABLE core.products (
-    product_id          int GENERATED ALWAYS AS IDENTITY,
-    category_id         int           NOT NULL,
-    product_name        varchar(50)   NOT NULL,
-    price               numeric(10,2) NOT NULL,
-    assembly_minutes    int           NOT NULL,
+    product_id int GENERATED ALWAYS AS IDENTITY,
+    category_id int NOT NULL,
+    product_name varchar(50) NOT NULL,
+    price numeric(10,2) NOT NULL,
+    assembly_minutes int NOT NULL,
     product_description text,
 
     CONSTRAINT pk_products PRIMARY KEY (product_id),

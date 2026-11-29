@@ -14,3 +14,17 @@ materials [type] 2026-11-28T13:00:58Z karim <karim@IVAN16> # Add material table
 products [directory] 2026-11-28T13:07:00Z karim <karim@IVAN16> # Add product table
 product_components [products] 2026-11-28T13:11:12Z karim <karim@IVAN16> # Add table product-materials
 store_products [store products] 2026-11-28T13:15:18Z karim <karim@IVAN16> # Add table store-product
+customers [domain] 2026-11-29T12:20:44Z karim <karim@IVAN16> # Add customers
+customer_orders [customers store employee type] 2026-11-29T12:35:12Z karim <karim@IVAN16> # Add customer orders
+customer_order_items [customer_orders] 2026-11-29T14:42:26Z karim <karim@IVAN16> # Add table customer_order
+order_item_exclusions [customer_order_items materials] 2026-11-29T14:55:30Z karim <karim@IVAN16> # Add table customer_order-materials
+supplies [directory store employee] 2026-11-29T15:06:08Z karim <karim@IVAN16> # Add table supplies
+supply_items [supplies] 2026-11-29T15:34:18Z karim <karim@IVAN16> # Add supply row table
+stock_movements [type employee customer_orders supply_items] 2026-11-29T15:45:00Z karim <karim@IVAN16> # Add table stock movements
+requests [store employee type] 2026-11-29T20:41:10Z karim <karim@IVAN16> # Add table requests
+request_items [requests] 2026-11-29T21:03:38Z karim <karim@IVAN16> # Add table row requests
+user_accounts [directory employee] 2026-11-29T21:20:52Z karim <karim@IVAN16> # Add users accounts
+account_role_rule [user_accounts] 2026-11-29T21:43:47Z karim <karim@IVAN16> # Add trigger
+batch_balance [stock_movements] 2026-11-29T21:54:33Z karim <karim@IVAN16> # Add view
+product_availability [batch_balance store_products product_components] 2026-11-29T22:04:35Z karim <karim@IVAN16> # Add view
+@v1_struct_db 2026-11-29T22:28:15Z karim <karim@IVAN16> # Struct of db: step 1
