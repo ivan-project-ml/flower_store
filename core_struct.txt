@@ -1,0 +1,688 @@
+                               Table "core.categories"
+        Column        |  Type   | Collation | Nullable |           Default            
+----------------------+---------+-----------+----------+------------------------------
+ category_id          | integer |           | not null | generated always as identity
+ category_name        | text    |           | not null | 
+ category_description | text    |           |          | 
+Indexes:
+    "pk_categories" PRIMARY KEY, btree (category_id)
+    "idx_uq_categories_name" UNIQUE, btree (lower(category_name))
+Check constraints:
+    "ck_categories_name" CHECK (TRIM(BOTH FROM category_name) <> ''::text)
+Referenced by:
+    TABLE "core.products" CONSTRAINT "fk_products_category" FOREIGN KEY (category_id) REFERENCES core.categories(category_id) ON DELETE RESTRICT
+
+              Sequence "core.categories_category_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.categories.category_id
+
+                            Table "core.cities"
+  Column   |  Type   | Collation | Nullable |           Default            
+-----------+---------+-----------+----------+------------------------------
+ city_id   | integer |           | not null | generated always as identity
+ city_name | text    |           | not null | 
+Indexes:
+    "pk_cities" PRIMARY KEY, btree (city_id)
+    "idx_uq_cities_name" UNIQUE, btree (lower(city_name))
+Check constraints:
+    "ck_cities_name" CHECK (TRIM(BOTH FROM city_name) <> ''::text)
+Referenced by:
+    TABLE "core.stores" CONSTRAINT "fk_stores_city" FOREIGN KEY (city_id) REFERENCES core.cities(city_id) ON DELETE RESTRICT
+
+                  Sequence "core.cities_city_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.cities.city_id
+
+                          Table "core.customer_order_items"
+    Column     |     Type      | Collation | Nullable |           Default            
+---------------+---------------+-----------+----------+------------------------------
+ order_item_id | integer       |           | not null | generated always as identity
+ order_id      | integer       |           | not null | 
+ product_id    | integer       |           | not null | 
+ quantity      | integer       |           | not null | 
+ unit_price    | numeric(10,2) |           | not null | 
+ color_scheme  | text          |           |          | 
+Indexes:
+    "pk_customer_order_items" PRIMARY KEY, btree (order_item_id)
+Check constraints:
+    "ck_customer_order_items_color" CHECK (color_scheme IS NULL OR TRIM(BOTH FROM color_scheme) <> ''::text)
+    "ck_customer_order_items_price" CHECK (unit_price > 0::numeric)
+    "ck_customer_order_items_quantity" CHECK (quantity > 0)
+Foreign-key constraints:
+    "fk_customer_order_items_order" FOREIGN KEY (order_id) REFERENCES core.customer_orders(order_id) ON DELETE RESTRICT
+    "fk_customer_order_items_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.order_item_exclusions" CONSTRAINT "fk_order_item_exclusions_item" FOREIGN KEY (order_item_id) REFERENCES core.customer_order_items(order_item_id) ON DELETE RESTRICT
+
+        Sequence "core.customer_order_items_order_item_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.customer_order_items.order_item_id
+
+                                   Table "core.customer_orders"
+      Column      |           Type           | Collation | Nullable |           Default            
+------------------+--------------------------+-----------+----------+------------------------------
+ order_id         | integer                  |           | not null | generated always as identity
+ customer_id      | integer                  |           |          | 
+ store_id         | integer                  |           | not null | 
+ created_by       | integer                  |           | not null | 
+ picker_id        | integer                  |           |          | 
+ order_type       | core.order_type          |           | not null | 
+ order_status     | core.order_status        |           | not null | 
+ created_at       | timestamp with time zone |           | not null | now()
+ end_at           | timestamp with time zone |           |          | 
+ order_wish       | text                     |           |          | 
+ card_text        | text                     |           |          | 
+ delivery_address | text                     |           |          | 
+Indexes:
+    "pk_customer_orders" PRIMARY KEY, btree (order_id)
+Check constraints:
+    "ck_customer_orders_address" CHECK ((order_type = 'delivery'::core.order_type) = (delivery_address IS NOT NULL))
+    "ck_customer_orders_address_empty" CHECK (delivery_address IS NULL OR TRIM(BOTH FROM delivery_address) <> ''::text)
+    "ck_customer_orders_card" CHECK (card_text IS NULL OR TRIM(BOTH FROM card_text) <> ''::text)
+    "ck_customer_orders_end_order" CHECK (end_at IS NULL OR end_at >= created_at)
+    "ck_customer_orders_end_time" CHECK ((order_status = ANY (ARRAY['done'::core.order_status, 'cancelled'::core.order_status])) = (end_at IS NOT NULL))
+    "ck_customer_orders_picker" CHECK ((order_status = ANY (ARRAY['created'::core.order_status, 'cancelled'::core.order_status])) OR picker_id IS NOT NULL)
+    "ck_customer_orders_wish" CHECK (order_wish IS NULL OR TRIM(BOTH FROM order_wish) <> ''::text)
+Foreign-key constraints:
+    "fk_customer_orders_creator" FOREIGN KEY (created_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_customer_orders_customer" FOREIGN KEY (customer_id) REFERENCES core.customers(customer_id) ON DELETE RESTRICT
+    "fk_customer_orders_picker" FOREIGN KEY (picker_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_customer_orders_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.customer_order_items" CONSTRAINT "fk_customer_order_items_order" FOREIGN KEY (order_id) REFERENCES core.customer_orders(order_id) ON DELETE RESTRICT
+    TABLE "core.stock_movements" CONSTRAINT "fk_stock_movements_order" FOREIGN KEY (order_id) REFERENCES core.customer_orders(order_id) ON DELETE RESTRICT
+
+             Sequence "core.customer_orders_order_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.customer_orders.order_id
+
+                              Table "core.customers"
+     Column     |    Type    | Collation | Nullable |           Default            
+----------------+------------+-----------+----------+------------------------------
+ customer_id    | integer    |           | not null | generated always as identity
+ customer_name  | text       |           | not null | 
+ customer_phone | core.phone |           | not null | 
+ customer_email | core.email |           |          | 
+Indexes:
+    "pk_customers" PRIMARY KEY, btree (customer_id)
+    "idx_uq_customers_email" UNIQUE, btree (lower(customer_email::text)) WHERE customer_email IS NOT NULL
+    "uq_customers_phone" UNIQUE CONSTRAINT, btree (customer_phone)
+Check constraints:
+    "ck_customers_name" CHECK (TRIM(BOTH FROM customer_name) <> ''::text)
+Referenced by:
+    TABLE "core.customer_orders" CONSTRAINT "fk_customer_orders_customer" FOREIGN KEY (customer_id) REFERENCES core.customers(customer_id) ON DELETE RESTRICT
+
+              Sequence "core.customers_customer_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.customers.customer_id
+
+                            Table "core.emp_positions"
+      Column       |  Type   | Collation | Nullable |           Default            
+-------------------+---------+-----------+----------+------------------------------
+ emp_position_id   | integer |           | not null | generated always as identity
+ emp_position_name | text    |           | not null | 
+Indexes:
+    "pk_emp_positions" PRIMARY KEY, btree (emp_position_id)
+    "idx_uq_emp_positions_name" UNIQUE, btree (lower(emp_position_name))
+Check constraints:
+    "ck_positions_name" CHECK (TRIM(BOTH FROM emp_position_name) <> ''::text)
+Referenced by:
+    TABLE "core.employees" CONSTRAINT "fk_employees_position" FOREIGN KEY (emp_position_id) REFERENCES core.emp_positions(emp_position_id) ON DELETE RESTRICT
+
+          Sequence "core.emp_positions_emp_position_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.emp_positions.emp_position_id
+
+              Table "core.employee_stores"
+   Column    |  Type   | Collation | Nullable | Default 
+-------------+---------+-----------+----------+---------
+ employee_id | integer |           | not null | 
+ store_id    | integer |           | not null | 
+Indexes:
+    "pk_employee_stores" PRIMARY KEY, btree (employee_id, store_id)
+Foreign-key constraints:
+    "fk_employee_stores_employee" FOREIGN KEY (employee_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_employee_stores_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+Triggers:
+    trg_employee_stores_one_city BEFORE INSERT OR UPDATE OF employee_id, store_id ON core.employee_stores FOR EACH ROW EXECUTE FUNCTION core.fn_employee_stores_one_city()
+
+                                Table "core.employees"
+     Column      |     Type      | Collation | Nullable |           Default            
+-----------------+---------------+-----------+----------+------------------------------
+ employee_id     | integer       |           | not null | generated always as identity
+ emp_position_id | integer       |           | not null | 
+ last_name       | text          |           | not null | 
+ first_name      | text          |           | not null | 
+ middle_name     | text          |           |          | 
+ employee_phone  | core.phone    |           | not null | 
+ employee_email  | core.email    |           |          | 
+ birth_date      | date          |           | not null | 
+ hire_date       | date          |           | not null | 
+ fire_date       | date          |           |          | 
+ salary          | numeric(10,2) |           | not null | 
+ employee_info   | text          |           |          | 
+Indexes:
+    "pk_employees" PRIMARY KEY, btree (employee_id)
+    "idx_uq_employees_email" UNIQUE, btree (lower(employee_email::text)) WHERE employee_email IS NOT NULL
+    "uq_employees_phone" UNIQUE CONSTRAINT, btree (employee_phone)
+Check constraints:
+    "ck_employees_fire_date" CHECK (fire_date IS NULL OR fire_date >= hire_date)
+    "ck_employees_first_name" CHECK (TRIM(BOTH FROM first_name) <> ''::text)
+    "ck_employees_hire_age" CHECK ((birth_date + '16 years'::interval)::date <= hire_date)
+    "ck_employees_last_name" CHECK (TRIM(BOTH FROM last_name) <> ''::text)
+    "ck_employees_middle_name" CHECK (middle_name IS NULL OR TRIM(BOTH FROM middle_name) <> ''::text)
+    "ck_employees_salary" CHECK (salary > 0::numeric)
+Foreign-key constraints:
+    "fk_employees_position" FOREIGN KEY (emp_position_id) REFERENCES core.emp_positions(emp_position_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.customer_orders" CONSTRAINT "fk_customer_orders_creator" FOREIGN KEY (created_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.customer_orders" CONSTRAINT "fk_customer_orders_picker" FOREIGN KEY (picker_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.employee_stores" CONSTRAINT "fk_employee_stores_employee" FOREIGN KEY (employee_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.requests" CONSTRAINT "fk_requests_decided_by" FOREIGN KEY (decided_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.requests" CONSTRAINT "fk_requests_request_by" FOREIGN KEY (request_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.stock_movements" CONSTRAINT "fk_stock_movements_employee" FOREIGN KEY (employee_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "core.supplies" CONSTRAINT "fk_supplies_receiver" FOREIGN KEY (received_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    TABLE "account.user_accounts" CONSTRAINT "fk_user_accounts_employee" FOREIGN KEY (employee_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+
+              Sequence "core.employees_employee_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.employees.employee_id
+
+     Index "core.idx_uq_categories_name"
+ Column | Type | Key? |      Definition      
+--------+------+------+----------------------
+ lower  | text | yes  | lower(category_name)
+unique, btree, for table "core.categories"
+
+     Index "core.idx_uq_cities_name"
+ Column | Type | Key? |    Definition    
+--------+------+------+------------------
+ lower  | text | yes  | lower(city_name)
+unique, btree, for table "core.cities"
+
+        Index "core.idx_uq_customers_email"
+ Column | Type | Key? |         Definition          
+--------+------+------+-----------------------------
+ lower  | text | yes  | lower(customer_email::text)
+unique, btree, for table "core.customers", predicate (customer_email IS NOT NULL)
+
+     Index "core.idx_uq_emp_positions_name"
+ Column | Type | Key? |        Definition        
+--------+------+------+--------------------------
+ lower  | text | yes  | lower(emp_position_name)
+unique, btree, for table "core.emp_positions"
+
+        Index "core.idx_uq_employees_email"
+ Column | Type | Key? |         Definition          
+--------+------+------+-----------------------------
+ lower  | text | yes  | lower(employee_email::text)
+unique, btree, for table "core.employees", predicate (employee_email IS NOT NULL)
+
+        Index "core.idx_uq_materials_name"
+ Column | Type | Key? |         Definition         
+--------+------+------+----------------------------
+ lower  | text | yes  | lower(material_name::text)
+unique, btree, for table "core.materials"
+
+        Index "core.idx_uq_products_name"
+ Column | Type | Key? |        Definition         
+--------+------+------+---------------------------
+ lower  | text | yes  | lower(product_name::text)
+unique, btree, for table "core.products"
+
+  Index "core.idx_uq_stores_city_address"
+ Column  |  Type   | Key? |   Definition   
+---------+---------+------+----------------
+ city_id | integer | yes  | city_id
+ lower   | text    | yes  | lower(address)
+unique, btree, for table "core.stores"
+
+     Index "core.idx_uq_stores_name"
+ Column | Type | Key? |    Definition     
+--------+------+------+-------------------
+ lower  | text | yes  | lower(store_name)
+unique, btree, for table "core.stores"
+
+     Index "core.idx_uq_suppliers_name"
+ Column | Type | Key? |      Definition      
+--------+------+------+----------------------
+ lower  | text | yes  | lower(supplier_name)
+unique, btree, for table "core.suppliers"
+
+                                   Table "core.materials"
+    Column     |         Type          | Collation | Nullable |           Default            
+---------------+-----------------------+-----------+----------+------------------------------
+ material_id   | integer               |           | not null | generated always as identity
+ material_name | character varying(50) |           | not null | 
+ material_type | core.material_type    |           | not null | 
+ material_unit | core.unit             |           | not null | 
+Indexes:
+    "pk_materials" PRIMARY KEY, btree (material_id)
+    "idx_uq_materials_name" UNIQUE, btree (lower(material_name::text))
+Check constraints:
+    "ck_materials_name_not_blank" CHECK (TRIM(BOTH FROM material_name) <> ''::text)
+Referenced by:
+    TABLE "core.order_item_exclusions" CONSTRAINT "fk_order_item_exclusions_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    TABLE "core.product_components" CONSTRAINT "fk_product_components_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    TABLE "core.request_items" CONSTRAINT "fk_request_items_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    TABLE "core.supply_items" CONSTRAINT "fk_supply_items_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+
+              Sequence "core.materials_material_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.materials.material_id
+
+            Table "core.order_item_exclusions"
+    Column     |  Type   | Collation | Nullable | Default 
+---------------+---------+-----------+----------+---------
+ order_item_id | integer |           | not null | 
+ material_id   | integer |           | not null | 
+Indexes:
+    "pk_order_item_exclusions" PRIMARY KEY, btree (order_item_id, material_id)
+Foreign-key constraints:
+    "fk_order_item_exclusions_item" FOREIGN KEY (order_item_id) REFERENCES core.customer_order_items(order_item_id) ON DELETE RESTRICT
+    "fk_order_item_exclusions_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+
+         Index "core.pk_categories"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ category_id | integer | yes  | category_id
+primary key, btree, for table "core.categories"
+
+        Index "core.pk_cities"
+ Column  |  Type   | Key? | Definition 
+---------+---------+------+------------
+ city_id | integer | yes  | city_id
+primary key, btree, for table "core.cities"
+
+      Index "core.pk_customer_order_items"
+    Column     |  Type   | Key? |  Definition   
+---------------+---------+------+---------------
+ order_item_id | integer | yes  | order_item_id
+primary key, btree, for table "core.customer_order_items"
+
+    Index "core.pk_customer_orders"
+  Column  |  Type   | Key? | Definition 
+----------+---------+------+------------
+ order_id | integer | yes  | order_id
+primary key, btree, for table "core.customer_orders"
+
+         Index "core.pk_customers"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ customer_id | integer | yes  | customer_id
+primary key, btree, for table "core.customers"
+
+           Index "core.pk_emp_positions"
+     Column      |  Type   | Key? |   Definition    
+-----------------+---------+------+-----------------
+ emp_position_id | integer | yes  | emp_position_id
+primary key, btree, for table "core.emp_positions"
+
+      Index "core.pk_employee_stores"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ employee_id | integer | yes  | employee_id
+ store_id    | integer | yes  | store_id
+primary key, btree, for table "core.employee_stores"
+
+         Index "core.pk_employees"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ employee_id | integer | yes  | employee_id
+primary key, btree, for table "core.employees"
+
+         Index "core.pk_materials"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ material_id | integer | yes  | material_id
+primary key, btree, for table "core.materials"
+
+     Index "core.pk_order_item_exclusions"
+    Column     |  Type   | Key? |  Definition   
+---------------+---------+------+---------------
+ order_item_id | integer | yes  | order_item_id
+ material_id   | integer | yes  | material_id
+primary key, btree, for table "core.order_item_exclusions"
+
+     Index "core.pk_product_components"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ product_id  | integer | yes  | product_id
+ material_id | integer | yes  | material_id
+primary key, btree, for table "core.product_components"
+
+         Index "core.pk_products"
+   Column   |  Type   | Key? | Definition 
+------------+---------+------+------------
+ product_id | integer | yes  | product_id
+primary key, btree, for table "core.products"
+
+       Index "core.pk_request_items"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ request_id  | integer | yes  | request_id
+ material_id | integer | yes  | material_id
+primary key, btree, for table "core.request_items"
+
+         Index "core.pk_requests"
+   Column   |  Type   | Key? | Definition 
+------------+---------+------+------------
+ request_id | integer | yes  | request_id
+primary key, btree, for table "core.requests"
+
+      Index "core.pk_stock_movements"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ movement_id | integer | yes  | movement_id
+primary key, btree, for table "core.stock_movements"
+
+      Index "core.pk_store_products"
+   Column   |  Type   | Key? | Definition 
+------------+---------+------+------------
+ store_id   | integer | yes  | store_id
+ product_id | integer | yes  | product_id
+primary key, btree, for table "core.store_products"
+
+         Index "core.pk_stores"
+  Column  |  Type   | Key? | Definition 
+----------+---------+------+------------
+ store_id | integer | yes  | store_id
+primary key, btree, for table "core.stores"
+
+         Index "core.pk_suppliers"
+   Column    |  Type   | Key? | Definition  
+-------------+---------+------+-------------
+ supplier_id | integer | yes  | supplier_id
+primary key, btree, for table "core.suppliers"
+
+        Index "core.pk_supplies"
+  Column   |  Type   | Key? | Definition 
+-----------+---------+------+------------
+ supply_id | integer | yes  | supply_id
+primary key, btree, for table "core.supplies"
+
+           Index "core.pk_supply_items"
+     Column     |  Type   | Key? |   Definition   
+----------------+---------+------+----------------
+ supply_item_id | integer | yes  | supply_item_id
+primary key, btree, for table "core.supply_items"
+
+            Table "core.product_components"
+   Column    |  Type   | Collation | Nullable | Default 
+-------------+---------+-----------+----------+---------
+ product_id  | integer |           | not null | 
+ material_id | integer |           | not null | 
+ quantity    | integer |           | not null | 
+Indexes:
+    "pk_product_components" PRIMARY KEY, btree (product_id, material_id)
+Check constraints:
+    "ck_product_components_quantity_positive" CHECK (quantity > 0)
+Foreign-key constraints:
+    "fk_product_components_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    "fk_product_components_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+
+                                       Table "core.products"
+       Column        |         Type          | Collation | Nullable |           Default            
+---------------------+-----------------------+-----------+----------+------------------------------
+ product_id          | integer               |           | not null | generated always as identity
+ category_id         | integer               |           | not null | 
+ product_name        | character varying(50) |           | not null | 
+ price               | numeric(10,2)         |           | not null | 
+ assembly_minutes    | integer               |           | not null | 
+ product_description | text                  |           |          | 
+Indexes:
+    "pk_products" PRIMARY KEY, btree (product_id)
+    "idx_uq_products_name" UNIQUE, btree (lower(product_name::text))
+Check constraints:
+    "ck_products_assembly_positive" CHECK (assembly_minutes > 0)
+    "ck_products_description_not_blank" CHECK (product_description IS NULL OR btrim(product_description) <> ''::text)
+    "ck_products_name_not_blank" CHECK (btrim(product_name::text) <> ''::text)
+    "ck_products_price_positive" CHECK (price > 0::numeric)
+Foreign-key constraints:
+    "fk_products_category" FOREIGN KEY (category_id) REFERENCES core.categories(category_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.customer_order_items" CONSTRAINT "fk_customer_order_items_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+    TABLE "core.product_components" CONSTRAINT "fk_product_components_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+    TABLE "core.store_products" CONSTRAINT "fk_store_products_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+
+               Sequence "core.products_product_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.products.product_id
+
+               Table "core.request_items"
+   Column    |  Type   | Collation | Nullable | Default 
+-------------+---------+-----------+----------+---------
+ request_id  | integer |           | not null | 
+ material_id | integer |           | not null | 
+ quantity    | integer |           | not null | 
+Indexes:
+    "pk_request_items" PRIMARY KEY, btree (request_id, material_id)
+Check constraints:
+    "ck_request_items_quantity" CHECK (quantity > 0)
+Foreign-key constraints:
+    "fk_request_items_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    "fk_request_items_request" FOREIGN KEY (request_id) REFERENCES core.requests(request_id) ON DELETE RESTRICT
+
+                                       Table "core.requests"
+     Column     |           Type           | Collation | Nullable |            Default             
+----------------+--------------------------+-----------+----------+--------------------------------
+ request_id     | integer                  |           | not null | generated always as identity
+ store_id       | integer                  |           | not null | 
+ request_by     | integer                  |           | not null | 
+ decided_by     | integer                  |           |          | 
+ request_status | core.request_status      |           | not null | 'created'::core.request_status
+ created_at     | timestamp with time zone |           | not null | now()
+ decided_at     | timestamp with time zone |           |          | 
+Indexes:
+    "pk_requests" PRIMARY KEY, btree (request_id)
+Check constraints:
+    "ck_requests_decided_after_created" CHECK (decided_at IS NULL OR decided_at >= created_at)
+    "ck_requests_decision" CHECK ((request_status = ANY (ARRAY['approved'::core.request_status, 'rejected'::core.request_status])) = (decided_by IS NOT NULL) AND (request_status = ANY (ARRAY['approved'::core.request_status, 'rejected'::core.request_status])) = (decided_at IS NOT NULL))
+Foreign-key constraints:
+    "fk_requests_decided_by" FOREIGN KEY (decided_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_requests_request_by" FOREIGN KEY (request_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_requests_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.request_items" CONSTRAINT "fk_request_items_request" FOREIGN KEY (request_id) REFERENCES core.requests(request_id) ON DELETE RESTRICT
+
+               Sequence "core.requests_request_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.requests.request_id
+
+                                   Table "core.stock_movements"
+      Column      |           Type           | Collation | Nullable |           Default            
+------------------+--------------------------+-----------+----------+------------------------------
+ movement_id      | integer                  |           | not null | generated always as identity
+ supply_item_id   | integer                  |           | not null | 
+ order_id         | integer                  |           |          | 
+ employee_id      | integer                  |           | not null | 
+ movement_type    | core.movement            |           | not null | 
+ quantity         | integer                  |           | not null | 
+ moved_at         | timestamp with time zone |           | not null | now()
+ movement_comment | text                     |           |          | 
+Indexes:
+    "pk_stock_movements" PRIMARY KEY, btree (movement_id)
+Check constraints:
+    "ck_stock_movements_comment" CHECK (movement_comment IS NULL OR TRIM(BOTH FROM movement_comment) <> ''::text)
+    "ck_stock_movements_comment_required" CHECK ((movement_type = ANY (ARRAY['order_issue'::core.movement, 'return'::core.movement])) OR movement_comment IS NOT NULL)
+    "ck_stock_movements_order" CHECK ((movement_type = ANY (ARRAY['order_issue'::core.movement, 'return'::core.movement])) = (order_id IS NOT NULL))
+    "ck_stock_movements_quantity" CHECK (quantity > 0)
+Foreign-key constraints:
+    "fk_stock_movements_employee" FOREIGN KEY (employee_id) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_stock_movements_order" FOREIGN KEY (order_id) REFERENCES core.customer_orders(order_id) ON DELETE RESTRICT
+    "fk_stock_movements_supply_item" FOREIGN KEY (supply_item_id) REFERENCES core.supply_items(supply_item_id) ON DELETE RESTRICT
+
+           Sequence "core.stock_movements_movement_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.stock_movements.movement_id
+
+              Table "core.store_products"
+   Column   |  Type   | Collation | Nullable | Default 
+------------+---------+-----------+----------+---------
+ store_id   | integer |           | not null | 
+ product_id | integer |           | not null | 
+Indexes:
+    "pk_store_products" PRIMARY KEY, btree (store_id, product_id)
+Foreign-key constraints:
+    "fk_store_products_product" FOREIGN KEY (product_id) REFERENCES core.products(product_id) ON DELETE RESTRICT
+    "fk_store_products_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+
+                                 Table "core.stores"
+    Column    |      Type       | Collation | Nullable |           Default            
+--------------+-----------------+-----------+----------+------------------------------
+ store_id     | integer         |           | not null | generated always as identity
+ city_id      | integer         |           | not null | 
+ store_name   | text            |           | not null | 
+ address      | text            |           | not null | 
+ postal_code  | text            |           | not null | 
+ store_phone  | core.phone      |           | not null | 
+ store_format | core.type_store |           | not null | 
+Indexes:
+    "pk_stores" PRIMARY KEY, btree (store_id)
+    "idx_uq_stores_city_address" UNIQUE, btree (city_id, lower(address))
+    "idx_uq_stores_name" UNIQUE, btree (lower(store_name))
+Check constraints:
+    "ck_stores_address" CHECK (TRIM(BOTH FROM address) <> ''::text)
+    "ck_stores_name" CHECK (TRIM(BOTH FROM store_name) <> ''::text)
+    "ck_stores_postal_code" CHECK (postal_code ~ '^[0-9]{6}$'::text)
+Foreign-key constraints:
+    "fk_stores_city" FOREIGN KEY (city_id) REFERENCES core.cities(city_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.customer_orders" CONSTRAINT "fk_customer_orders_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+    TABLE "core.employee_stores" CONSTRAINT "fk_employee_stores_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+    TABLE "core.requests" CONSTRAINT "fk_requests_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+    TABLE "core.store_products" CONSTRAINT "fk_store_products_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+    TABLE "core.supplies" CONSTRAINT "fk_supplies_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+Triggers:
+    trg_stores_city_change_guard BEFORE UPDATE OF city_id ON core.stores FOR EACH ROW WHEN (old.city_id IS DISTINCT FROM new.city_id) EXECUTE FUNCTION core.fn_stores_city_change_guard()
+
+                 Sequence "core.stores_store_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.stores.store_id
+
+                              Table "core.suppliers"
+     Column     |    Type    | Collation | Nullable |           Default            
+----------------+------------+-----------+----------+------------------------------
+ supplier_id    | integer    |           | not null | generated always as identity
+ supplier_name  | text       |           | not null | 
+ supplier_phone | core.phone |           | not null | 
+ supplier_email | core.email |           |          | 
+Indexes:
+    "pk_suppliers" PRIMARY KEY, btree (supplier_id)
+    "idx_uq_suppliers_name" UNIQUE, btree (lower(supplier_name))
+Check constraints:
+    "ck_suppliers_name" CHECK (TRIM(BOTH FROM supplier_name) <> ''::text)
+Referenced by:
+    TABLE "core.supplies" CONSTRAINT "fk_supplies_supplier" FOREIGN KEY (supplier_id) REFERENCES core.suppliers(supplier_id) ON DELETE RESTRICT
+
+              Sequence "core.suppliers_supplier_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.suppliers.supplier_id
+
+                            Table "core.supplies"
+   Column    |  Type   | Collation | Nullable |           Default            
+-------------+---------+-----------+----------+------------------------------
+ supply_id   | integer |           | not null | generated always as identity
+ supplier_id | integer |           | not null | 
+ store_id    | integer |           | not null | 
+ received_by | integer |           | not null | 
+ supply_date | date    |           | not null | CURRENT_DATE
+Indexes:
+    "pk_supplies" PRIMARY KEY, btree (supply_id)
+Foreign-key constraints:
+    "fk_supplies_receiver" FOREIGN KEY (received_by) REFERENCES core.employees(employee_id) ON DELETE RESTRICT
+    "fk_supplies_store" FOREIGN KEY (store_id) REFERENCES core.stores(store_id) ON DELETE RESTRICT
+    "fk_supplies_supplier" FOREIGN KEY (supplier_id) REFERENCES core.suppliers(supplier_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.supply_items" CONSTRAINT "fk_supply_items_supply" FOREIGN KEY (supply_id) REFERENCES core.supplies(supply_id) ON DELETE RESTRICT
+
+                Sequence "core.supplies_supply_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.supplies.supply_id
+
+                                Table "core.supply_items"
+       Column       |     Type      | Collation | Nullable |           Default            
+--------------------+---------------+-----------+----------+------------------------------
+ supply_item_id     | integer       |           | not null | generated always as identity
+ supply_id          | integer       |           | not null | 
+ material_id        | integer       |           | not null | 
+ delivered_quantity | integer       |           | not null | 
+ accepted_quantity  | integer       |           | not null | 
+ expires_at         | date          |           |          | 
+ unit_price         | numeric(10,2) |           | not null | 
+Indexes:
+    "pk_supply_items" PRIMARY KEY, btree (supply_item_id)
+Check constraints:
+    "ck_supply_items_accepted" CHECK (accepted_quantity >= 0 AND accepted_quantity <= delivered_quantity)
+    "ck_supply_items_delivered" CHECK (delivered_quantity > 0)
+    "ck_supply_items_price" CHECK (unit_price > 0::numeric)
+Foreign-key constraints:
+    "fk_supply_items_material" FOREIGN KEY (material_id) REFERENCES core.materials(material_id) ON DELETE RESTRICT
+    "fk_supply_items_supply" FOREIGN KEY (supply_id) REFERENCES core.supplies(supply_id) ON DELETE RESTRICT
+Referenced by:
+    TABLE "core.stock_movements" CONSTRAINT "fk_stock_movements_supply_item" FOREIGN KEY (supply_item_id) REFERENCES core.supply_items(supply_item_id) ON DELETE RESTRICT
+
+           Sequence "core.supply_items_supply_item_id_seq"
+  Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+---------+-------+---------+------------+-----------+---------+-------
+ integer |     1 |       1 | 2147483647 |         1 | no      |     1
+Sequence for identity column: core.supply_items.supply_item_id
+
+           Index "core.uq_customers_phone"
+     Column     |    Type    | Key? |   Definition   
+----------------+------------+------+----------------
+ customer_phone | core.phone | yes  | customer_phone
+unique, btree, for table "core.customers"
+
+           Index "core.uq_employees_phone"
+     Column     |    Type    | Key? |   Definition   
+----------------+------------+------+----------------
+ employee_phone | core.phone | yes  | employee_phone
+unique, btree, for table "core.employees"
+
+                 View "core.v_batch_balance"
+      Column       |  Type   | Collation | Nullable | Default 
+-------------------+---------+-----------+----------+---------
+ supply_item_id    | integer |           |          | 
+ store_id          | integer |           |          | 
+ material_id       | integer |           |          | 
+ expires_at        | date    |           |          | 
+ accepted_quantity | integer |           |          | 
+ balance           | bigint  |           |          | 
+ is_expired        | boolean |           |          | 
+
+           View "core.v_product_availability"
+    Column    |  Type   | Collation | Nullable | Default 
+--------------+---------+-----------+----------+---------
+ store_id     | integer |           |          | 
+ product_id   | integer |           |          | 
+ is_available | boolean |           |          | 
+

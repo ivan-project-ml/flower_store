@@ -1,0 +1,10 @@
+%syntax-version=1.0.0
+%project=grant
+%uri=https://github.com/ivan-project-ml/flower_store
+
+base_privileges 2026-11-30T10:51:34Z karim <karim@IVAN16> # Revoke base privil
+grants_administ [base_privileges] 2026-11-30T10:59:41Z karim <karim@IVAN16> # Grant of administ
+grants_analyst [base_privileges] 2026-11-30T11:06:05Z karim <karim@IVAN16> # Grant of analyst
+grants_florist [base_privileges] 2026-11-30T11:10:50Z karim <karim@IVAN16> # Grant of florist
+grants_manager [base_privileges] 2026-11-30T11:14:47Z karim <karim@IVAN16> # Grant of manager
+grants_salesperson [base_privileges] 2026-11-30T11:17:43Z karim <karim@IVAN16> # Grant of salesperson

@@ -1,0 +1,11 @@
+%syntax-version=1.0.0
+%project=rls
+%uri=https://github.com/ivan-project-ml/flower
+
+rls_helpers 2026-11-30T13:56:11Z karim <karim@IVAN16> # Add func of session rls
+rls_pol_full [rls_helpers] 2026-11-30T14:08:30Z karim <karim@IVAN16> # Политики administ и analyst
+rls_pol_stores [rls_helpers] 2026-11-30T14:08:31Z karim <karim@IVAN16> # Политики: магазины, сотрудники, ассортимент
+rls_pol_orders [rls_pol_stores] 2026-11-30T14:08:32Z karim <karim@IVAN16> # Политики: заказы, позиции, исключения
+rls_pol_stock [rls_pol_orders] 2026-11-30T14:08:32Z karim <karim@IVAN16> # Политики: поставки, движения, заявки
+rls_store_views [rls_helpers] 2026-11-30T14:08:33Z karim <karim@IVAN16> # Обёртки представлений по магазину
+rls_enable [rls_pol_full rls_pol_stores rls_pol_orders rls_pol_stock] 2026-11-30T14:08:34Z karim <karim@IVAN16> # Включение RLS
