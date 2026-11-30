@@ -1,0 +1,15 @@
+%syntax-version=1.0.0
+%project=trigger
+%uri=https://github.com/ivan-project-ml/
+
+logic_helpers 2026-11-30T22:03:53Z karim <karim@IVAN16> # Add help function
+trg_orders [logic_helpers] 2026-11-30T22:12:40Z karim <karim@IVAN16> # Trigger on orders
+trg_supplies 2026-11-30T22:22:39Z karim <karim@IVAN16> # Trigger on supply
+trg_movements 2026-11-30T22:25:57Z karim <karim@IVAN16> # Trigger on movements
+trg_requests 2026-11-30T22:29:29Z karim <karim@IVAN16> # Trigger on requests
+trg_role_names 2026-11-30T22:33:38Z karim <karim@IVAN16> # Trigger on name of roles
+fn_create_order 2026-11-30T22:36:33Z karim <karim@IVAN16> # Function
+sp_order_status 2026-11-30T22:41:55Z karim <karim@IVAN16> # Stored procedure
+sp_stock_adjust 2026-11-30T22:47:00Z karim <karim@IVAN16> # Stored procedure stock adjust
+account_auth 2026-11-30T22:55:12Z karim <karim@IVAN16> # Authefication
+grant_stage 2026-11-30T22:57:58Z karim <karim@IVAN16> # Hehe
