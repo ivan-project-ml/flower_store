@@ -1,0 +1,158 @@
+SET
+SET
+--- Q1: открытые заказы магазина
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2897.62..2912.62 rows=5998 width=16) (actual time=0.146..0.148 rows=1.00 loops=1)
+   Sort Key: created_at
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4 read=2
+   ->  Bitmap Heap Scan on customer_orders  (cost=122.77..2521.24 rows=5998 width=16) (actual time=0.060..0.061 rows=1.00 loops=1)
+         Recheck Cond: ((store_id = 1) AND (order_status = ANY ('{created,in_progress,assembled}'::core.order_status[])))
+         Heap Blocks: exact=1
+         Buffers: shared hit=1 read=2
+         ->  Bitmap Index Scan on idx_customer_orders_open  (cost=0.00..121.27 rows=5998 width=0) (actual time=0.047..0.047 rows=1.00 loops=1)
+               Index Cond: (store_id = 1)
+               Index Searches: 1
+               Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=149
+ Planning Time: 0.714 ms
+ Execution Time: 0.174 ms
+(16 rows)
+
+--- Q2: выручка по магазинам за месяц (отчёт аналитика)
+                                                                              QUERY PLAN                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=11141.17..11141.24 rows=6 width=36) (actual time=130.418..130.427 rows=5.00 loops=1)
+   Group Key: o.store_id
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=4850 read=44
+   ->  Hash Join  (cost=3272.04..10871.54 rows=26963 width=13) (actual time=14.256..119.050 rows=26278.00 loops=1)
+         Hash Cond: (i.order_id = o.order_id)
+         Buffers: shared hit=4850 read=44
+         ->  Seq Scan on customer_order_items i  (cost=0.00..6549.38 rows=400038 width=13) (actual time=0.008..32.795 rows=400038.00 loops=1)
+               Buffers: shared hit=2549
+         ->  Hash  (cost=3103.51..3103.51 rows=13482 width=8) (actual time=14.120..14.122 rows=13152.00 loops=1)
+               Buckets: 16384  Batches: 1  Memory Usage: 642kB
+               Buffers: shared hit=2301 read=44
+               ->  Bitmap Heap Scan on customer_orders o  (cost=339.99..3103.51 rows=13482 width=8) (actual time=2.298..11.180 rows=13152.00 loops=1)
+                     Recheck Cond: ((created_at >= (now() - '60 days'::interval)) AND (created_at < (now() - '30 days'::interval)))
+                     Filter: (order_status = 'done'::core.order_status)
+                     Rows Removed by Filter: 3289
+                     Heap Blocks: exact=2301
+                     Buffers: shared hit=2301 read=44
+                     ->  Bitmap Index Scan on idx_customer_orders_created_at  (cost=0.00..336.62 rows=16819 width=0) (actual time=1.852..1.853 rows=16441.00 loops=1)
+                           Index Cond: ((created_at >= (now() - '60 days'::interval)) AND (created_at < (now() - '30 days'::interval)))
+                           Index Searches: 1
+                           Buffers: shared read=44
+ Planning:
+   Buffers: shared hit=96 read=5
+ Planning Time: 0.613 ms
+ Execution Time: 130.599 ms
+(26 rows)
+
+--- Q3: остаток одной партии (как fn_batch_net)
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=9.82..9.83 rows=1 width=8) (actual time=0.574..0.575 rows=1.00 loops=1)
+   Buffers: shared hit=62 read=3
+   ->  Index Only Scan using idx_stock_movements_batch on stock_movements  (cost=0.42..4.77 rows=20 width=8) (actual time=0.076..0.081 rows=20.00 loops=1)
+         Index Cond: (supply_item_id = 20134)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=1 read=3
+ Planning:
+   Buffers: shared hit=68
+ Planning Time: 0.267 ms
+ Execution Time: 0.612 ms
+(11 rows)
+
+--- Q4: выбор партий под резерв (как fn_create_order)
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=270.91..271.24 rows=133 width=12) (actual time=0.942..0.954 rows=147.00 loops=1)
+   Sort Key: si.expires_at, si.supply_item_id
+   Sort Method: quicksort  Memory: 29kB
+   Buffers: shared hit=22 read=8
+   ->  Hash Join  (cost=99.32..266.22 rows=133 width=12) (actual time=0.621..0.860 rows=147.00 loops=1)
+         Hash Cond: (si.supply_id = s.supply_id)
+         Buffers: shared hit=19 read=8
+         ->  Bitmap Heap Scan on supply_items si  (cost=24.99..190.15 rows=663 width=16) (actual time=0.142..0.280 rows=760.00 loops=1)
+               Recheck Cond: (((material_id = 22) AND (expires_at IS NULL) AND (accepted_quantity > 0)) OR ((material_id = 22) AND (expires_at >= CURRENT_DATE) AND (accepted_quantity > 0)))
+               Filter: ((expires_at IS NULL) OR (expires_at >= CURRENT_DATE))
+               Heap Blocks: exact=9
+               Buffers: shared hit=11 read=5
+               ->  BitmapOr  (cost=24.99..24.99 rows=808 width=0) (actual time=0.127..0.128 rows=0.00 loops=1)
+                     Buffers: shared hit=2 read=5
+                     ->  Bitmap Index Scan on idx_supply_items_material_expires  (cost=0.00..6.58 rows=229 width=0) (actual time=0.064..0.064 rows=5.00 loops=1)
+                           Index Cond: ((material_id = 22) AND (expires_at IS NULL))
+                           Index Searches: 1
+                           Buffers: shared read=2
+                     ->  Bitmap Index Scan on idx_supply_items_material_expires  (cost=0.00..18.08 rows=579 width=0) (actual time=0.062..0.062 rows=755.00 loops=1)
+                           Index Cond: ((material_id = 22) AND (expires_at >= CURRENT_DATE))
+                           Index Searches: 1
+                           Buffers: shared hit=2 read=3
+         ->  Hash  (cost=61.71..61.71 rows=1009 width=4) (actual time=0.468..0.469 rows=1009.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 44kB
+               Buffers: shared hit=8 read=3
+               ->  Bitmap Heap Scan on supplies s  (cost=16.10..61.71 rows=1009 width=4) (actual time=0.155..0.335 rows=1009.00 loops=1)
+                     Recheck Cond: (store_id = 3)
+                     Heap Blocks: exact=8
+                     Buffers: shared hit=8 read=3
+                     ->  Bitmap Index Scan on idx_supplies_store_date  (cost=0.00..15.85 rows=1009 width=0) (actual time=0.145..0.145 rows=1009.00 loops=1)
+                           Index Cond: (store_id = 3)
+                           Index Searches: 1
+                           Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=32
+ Planning Time: 0.492 ms
+ Execution Time: 1.011 ms
+(37 rows)
+
+--- Q5: работа сборщика за 90 дней (отчёт по сотрудникам)
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2547.58..2547.59 rows=1 width=24) (actual time=2.299..2.300 rows=1.00 loops=1)
+   Buffers: shared hit=117 read=10
+   ->  Bitmap Heap Scan on customer_orders  (cost=62.95..2531.95 rows=2084 width=16) (actual time=0.245..1.321 rows=2465.00 loops=1)
+         Recheck Cond: ((picker_id = 4) AND (created_at >= (now() - '90 days'::interval)))
+         Filter: (order_status = 'done'::core.order_status)
+         Heap Blocks: exact=117
+         Buffers: shared hit=117 read=10
+         ->  Bitmap Index Scan on idx_customer_orders_picker  (cost=0.00..62.43 rows=2600 width=0) (actual time=0.218..0.218 rows=2465.00 loops=1)
+               Index Cond: ((picker_id = 4) AND (created_at >= (now() - '90 days'::interval)))
+               Index Searches: 1
+               Buffers: shared read=10
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.193 ms
+ Execution Time: 2.336 ms
+(15 rows)
+
+--- Q6: заказы под RLS менеджера
+SET
+ set_config 
+------------
+ 4
+(1 row)
+
+                                                                              QUERY PLAN                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=13.17..28.37 rows=20 width=12) (actual time=171.248..171.250 rows=0.00 loops=1)
+   Buffers: shared hit=200213 read=454
+   ->  Index Scan using idx_customer_orders_created_at on customer_orders  (cost=13.17..15213.32 rows=20003 width=12) (actual time=171.246..171.247 rows=0.00 loops=1)
+         Filter: ((ANY (store_id = (hashed SubPlan 1).col1)) AND (order_status = 'created'::core.order_status))
+         Rows Removed by Filter: 200028
+         Index Searches: 1
+         Buffers: shared hit=200213 read=454
+         SubPlan 1
+           ->  Function Scan on fn_my_stores s  (cost=0.25..10.25 rows=1000 width=4) (actual time=0.907..0.908 rows=1.00 loops=1)
+                 Buffers: shared hit=148
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.126 ms
+ Execution Time: 171.284 ms
+(14 rows)
+
+RESET

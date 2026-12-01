@@ -1,0 +1,130 @@
+SET
+SET
+--- Q1: открытые заказы магазина
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=5931.62..5946.75 rows=6052 width=16) (actual time=20.803..20.806 rows=1.00 loops=1)
+   Sort Key: created_at
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=2304
+   ->  Seq Scan on customer_orders  (cost=0.00..5551.45 rows=6052 width=16) (actual time=0.024..20.776 rows=1.00 loops=1)
+         Filter: ((store_id = 1) AND (order_status = ANY ('{created,in_progress,assembled}'::core.order_status[])))
+         Rows Removed by Filter: 200027
+         Buffers: shared hit=2301
+ Planning:
+   Buffers: shared hit=71
+ Planning Time: 0.434 ms
+ Execution Time: 20.827 ms
+(12 rows)
+
+--- Q2: выручка по магазинам за месяц (отчёт аналитика)
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=15825.09..15825.17 rows=6 width=36) (actual time=187.792..187.799 rows=5.00 loops=1)
+   Group Key: o.store_id
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=4850
+   ->  Hash Join  (cost=7964.78..15564.28 rows=26081 width=13) (actual time=63.304..175.142 rows=26278.00 loops=1)
+         Hash Cond: (i.order_id = o.order_id)
+         Buffers: shared hit=4850
+         ->  Seq Scan on customer_order_items i  (cost=0.00..6549.38 rows=400038 width=13) (actual time=0.010..34.031 rows=400038.00 loops=1)
+               Buffers: shared hit=2549
+         ->  Hash  (cost=7801.77..7801.77 rows=13041 width=8) (actual time=63.169..63.170 rows=13152.00 loops=1)
+               Buckets: 16384  Batches: 1  Memory Usage: 642kB
+               Buffers: shared hit=2301
+               ->  Seq Scan on customer_orders o  (cost=0.00..7801.77 rows=13041 width=8) (actual time=0.031..58.447 rows=13152.00 loops=1)
+                     Filter: ((order_status = 'done'::core.order_status) AND (created_at >= (now() - '60 days'::interval)) AND (created_at < (now() - '30 days'::interval)))
+                     Rows Removed by Filter: 186876
+                     Buffers: shared hit=2301
+ Planning:
+   Buffers: shared hit=56
+ Planning Time: 0.435 ms
+ Execution Time: 188.004 ms
+(20 rows)
+
+--- Q3: остаток одной партии (как fn_batch_net)
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=7949.86..7949.87 rows=1 width=8) (actual time=34.916..34.917 rows=1.00 loops=1)
+   Buffers: shared hit=3004
+   ->  Seq Scan on stock_movements  (cost=0.00..7944.81 rows=20 width=8) (actual time=34.228..34.234 rows=20.00 loops=1)
+         Filter: (supply_item_id = 20134)
+         Rows Removed by Filter: 400125
+         Buffers: shared hit=2943
+ Planning:
+   Buffers: shared hit=32
+ Planning Time: 0.199 ms
+ Execution Time: 34.945 ms
+(10 rows)
+
+--- Q4: выбор партий под резерв (как fn_create_order)
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=666.67..667.01 rows=133 width=12) (actual time=2.354..2.365 rows=147.00 loops=1)
+   Sort Key: si.expires_at, si.supply_item_id
+   Sort Method: quicksort  Memory: 29kB
+   Buffers: shared hit=185
+   ->  Hash Join  (cost=108.56..661.98 rows=133 width=12) (actual time=0.490..2.288 rows=147.00 loops=1)
+         Hash Cond: (si.supply_id = s.supply_id)
+         Buffers: shared hit=182
+         ->  Seq Scan on supply_items si  (cost=0.00..551.68 rows=663 width=16) (actual time=0.013..1.697 rows=760.00 loops=1)
+               Filter: ((accepted_quantity > 0) AND (material_id = 22) AND ((expires_at IS NULL) OR (expires_at >= CURRENT_DATE)))
+               Rows Removed by Filter: 19374
+               Buffers: shared hit=149
+         ->  Hash  (cost=95.95..95.95 rows=1009 width=4) (actual time=0.470..0.471 rows=1009.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 44kB
+               Buffers: shared hit=33
+               ->  Seq Scan on supplies s  (cost=0.00..95.95 rows=1009 width=4) (actual time=0.004..0.341 rows=1009.00 loops=1)
+                     Filter: (store_id = 3)
+                     Rows Removed by Filter: 4027
+                     Buffers: shared hit=33
+ Planning:
+   Buffers: shared hit=25
+ Planning Time: 0.242 ms
+ Execution Time: 2.404 ms
+(22 rows)
+
+--- Q5: работа сборщика за 90 дней (отчёт по сотрудникам)
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=6816.00..6816.01 rows=1 width=24) (actual time=21.032..21.034 rows=1.00 loops=1)
+   Buffers: shared hit=2301
+   ->  Seq Scan on customer_orders  (cost=0.00..6801.63 rows=1916 width=16) (actual time=0.077..20.624 rows=2465.00 loops=1)
+         Filter: ((picker_id = 4) AND (order_status = 'done'::core.order_status) AND (created_at >= (now() - '90 days'::interval)))
+         Rows Removed by Filter: 197563
+         Buffers: shared hit=2301
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.102 ms
+ Execution Time: 21.067 ms
+(10 rows)
+
+--- Q6: заказы под RLS менеджера
+SET
+ set_config 
+------------
+ 4
+(1 row)
+
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5846.44..5846.49 rows=20 width=12) (actual time=31.267..31.270 rows=0.00 loops=1)
+   Buffers: shared hit=2454
+   ->  Sort  (cost=5846.44..5896.45 rows=20003 width=12) (actual time=31.265..31.267 rows=0.00 loops=1)
+         Sort Key: customer_orders.created_at
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=2454
+         ->  Seq Scan on customer_orders  (cost=12.75..5314.17 rows=20003 width=12) (actual time=31.259..31.260 rows=0.00 loops=1)
+               Filter: ((ANY (store_id = (hashed SubPlan 1).col1)) AND (order_status = 'created'::core.order_status))
+               Rows Removed by Filter: 200028
+               Buffers: shared hit=2454
+               SubPlan 1
+                 ->  Function Scan on fn_my_stores s  (cost=0.25..10.25 rows=1000 width=4) (actual time=1.224..1.225 rows=1.00 loops=1)
+                       Buffers: shared hit=153
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.144 ms
+ Execution Time: 31.307 ms
+(17 rows)
+
+RESET
