@@ -1,0 +1,9 @@
+%syntax-version=1.0.0
+%project=index
+%uri=https://github.com/ivan-project
+
+idx_orders 2026-12-01T00:06:39Z karim <karim@IVAN16> # Индексы: заказы
+idx_order_items 2026-12-01T00:25:22Z karim <karim@IVAN16> # Заказ и выручка заказа
+idx_stock 2026-12-01T00:27:29Z karim <karim@IVAN16> # Индексы по движениям
+idx_requests 2026-12-01T00:30:03Z karim <karim@IVAN16> # Индексы по запросам
+idx_lookups 2026-12-01T00:32:56Z karim <karim@IVAN16> # Add index
